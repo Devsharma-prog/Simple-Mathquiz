@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Math Quiz</title>
+  <style>
+ body {
+  font-family: Arial, sans-serif;
+  
+  /* This is your background image line */
+  background: url('math-chalkboard-background_23-2148152309.avif') no-repeat center center fixed;
+  background-size: cover;
+  
+  margin: 0;
+  padding: 0;
+  
+  /* --- THESE 4 LINES ARE WHAT CENTER THE QUIZ --- */
+  height: 100vh; /* Make the body fill the whole screen */
+  display: flex; /* Turn on flexbox layout */
+  justify-content: center; /* Center it horizontally */
+  align-items: center; /* Center it vertically */
+}
+    .container {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 30px 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      width: 350px;
+      max-width: 90%;
+    }
+
+    h1 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    select,
+    button,
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      box-sizing: border-box; /* Added for better layout consistency */
+    }
+
+    .question {
+      font-size: 1.3rem;
+      margin: 15px 0;
+      color: #111;
+    }
+
+    .feedback {
+      font-weight: bold;
+      margin: 10px 0;
+      color: #444;
+      min-height: 1.2em; /* Prevents layout jump */
+    }
+
+    #score {
+      margin-top: 10px;
+      color: #007bff;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 Smart Math Quiz</h1>
+
+    <div id="startScreen">
+      <label for="difficulty">Choose Difficulty:</label>
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quiz" style="display:none;">
+      <div class="question" id="questionText"></div>
+      <input type="number" id="userAnswer" placeholder="Enter your answer" />
+      <button id="submitButton" onclick="submitAnswer()">Submit</button>
+      <div class="feedback" id="feedback"></div>
+      <div id="score"></div>
+      <button id="playAgainButton" onclick="startQuiz()" style="display:none;">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const easyOps = ['+', '-', '*'];
+    const mediumOps = ['+', '-', '*', '//'];
+    const hardOps = ['+', '-', '*', '//', '%'];
+
+    let score = 0;
+    let currentQuestion = 0;
+    let totalQuestions = 10;
+    let currentAnswer = 0;
+    let selectedOps = [];
+    let difficulty = "medium";
+
+    // Get element references
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quiz");
+    const questionText = document.getElementById("questionText");
+    const userAnswer = document.getElementById("userAnswer");
+    const submitButton = document.getElementById("submitButton");
+    const feedback = document.getElementById("feedback");
+    const scoreDisplay = document.getElementById("score");
+    const playAgainButton = document.getElementById("playAgainButton");
+    const difficultySelect = document.getElementById("difficulty");
+
+
+    function startQuiz() {
+      difficulty = difficultySelect.value;
+      selectedOps = difficulty === "easy" ? easyOps :
+        difficulty === "medium" ? mediumOps : hardOps;
+
+      score = 0;
+      currentQuestion = 0;
+
+      // Show/hide appropriate elements
+      startScreen.style.display = "none";
+      quizScreen.style.display = "block";
+      userAnswer.style.display = "block";
+      submitButton.style.display = "block";
+      playAgainButton.style.display = "none";
+
+      feedback.innerText = "";
+      scoreDisplay.innerText = `Score: ${score}/${totalQuestions}`;
+      nextQuestion(); // Show first question!
+    }
+
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // --- NEW HELPER FUNCTION ---
+    // Safely calculates the result of one operation
+    function calculate(a, op, b) {
+      // Prevent division by zero
+      if (b === 0 && (op === '//' || op === '%')) {
+        return 0; // Return 0 as a safe fallback
+      }
+      switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '//': return Math.floor(a / b);
+        case '%': return a % b;
+        default: return 0;
+      }
+    }
+
+    // --- UPDATED FUNCTION ---
+    // Generates questions and answers without using eval()
+    function generateQuestion() {
+      let a = getRandomInt(10, 99);
+      let b = getRandomInt(2, 20);
+      let c = getRandomInt(2, 10);
+      let op1 = selectedOps[Math.floor(Math.random() * selectedOps.length)];
+      let op2 = selectedOps[Math.floor(Math.random() * selectedOps.length)];
+
+      let expr, answer;
+
+      if (difficulty === "easy") {
+        expr = `${a} ${op1} ${b}`;
+        answer = calculate(a, op1, b);
+      } else if (difficulty === "medium") {
+        if (Math.random() > 0.5) {
+          expr = `(${a} ${op1} ${b}) ${op2} ${c}`;
+          let firstResult = calculate(a, op1, b);
+          answer = calculate(firstResult, op2, c);
+        } else {
+          expr = `${a} ${op1} (${b} ${op2} ${c})`;
+          let secondResult = calculate(b, op2, c);
+          answer = calculate(a, op1, secondResult);
+        }
+      } else { // Hard
+        const pattern = Math.floor(Math.random() * 3);
+        if (pattern === 0) {
+          expr = `${a} ${op1} ${b}`;
+          answer = calculate(a, op1, b);
+        } else if (pattern === 1) {
+          expr = `(${a} ${op1} ${b}) ${op2} ${c}`;
+          let firstResult = calculate(a, op1, b);
+          answer = calculate(firstResult, op2, c);
+        } else {
+          expr = `${a} ${op1} (${b} ${op2} ${c})`;
+          let secondResult = calculate(b, op2, c);
+          answer = calculate(a, op1, secondResult);
+        }
+      }
+
+      // Ensure answer is a whole number
+      answer = Math.floor(answer);
+
+      return { expr, answer };
+    }
+
+    function nextQuestion() {
+      if (currentQuestion >= totalQuestions) {
+        questionText.innerText = "Quiz Complete!";
+        scoreDisplay.innerText = `Final Score: ${score}/${totalQuestions}`;
+        
+        // Hide quiz elements and show "Play Again"
+        userAnswer.style.display = "none";
+        submitButton.style.display = "none";
+        playAgainButton.style.display = "block";
+        startScreen.style.display = "block"; // Also show start screen
+        quizScreen.style.display = "none"; // Hide quiz
+        
+        return;
+      }
+
+      const { expr, answer } = generateQuestion();
+      currentAnswer = answer;
+      questionText.innerText = `Q${currentQuestion + 1}: ${expr.replace("//", "÷")} = ?`;
+      userAnswer.value = "";
+      feedback.innerText = "";
+      userAnswer.focus(); // Set focus to the input box
+    }
+
+    function submitAnswer() {
+      // Check if input is empty
+      if (userAnswer.value === "") return;
+
+      const userInput = parseInt(userAnswer.value);
+      if (userInput === currentAnswer) {
+        score++;
+        feedback.innerText = "✅ Correct!";
+        feedback.style.color = "green";
+      } else {
+        feedback.innerText = `❌ Incorrect. Correct answer: ${currentAnswer}`;
+        feedback.style.color = "red";
+      }
+      
+      scoreDisplay.innerText = `Score: ${score}/${totalQuestions}`;
+      currentQuestion++;
+      
+      // Disable input and button while waiting for next question
+      submitButton.disabled = true;
+      userAnswer.disabled = true;
+
+      setTimeout(() => {
+        submitButton.disabled = false;
+        userAnswer.disabled = false;
+        nextQuestion();
+      }, 1200); // Wait 1.2 seconds
+    }
+
+    userAnswer.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        submitAnswer();
+      }
+    });
+  </script>
+</body>
+</html>
